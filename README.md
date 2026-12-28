@@ -5,6 +5,8 @@
 [![Windows](https://github.com/grodansparadis/vscpl2drv-llm/actions/workflows/build-windows.yml/badge.svg)](https://github.com/grodansparadis/vscpl2drv-llm/actions/workflows/build-windows.yml)
 [![Raspberry Pi](https://github.com/grodansparadis/vscpl2drv-llm/actions/workflows/build-raspberry-pi.yml/badge.svg)](https://github.com/grodansparadis/vscpl2drv-llm/actions/workflows/build-raspberry-pi.yml)
 
+**Documentation:** <https://grodansparadis.github.io/vscpl2drv-llm/>
+
 **Talk to your VSCP system in plain language**, through a language model that runs on your own computer.
 
 vscpl2drv-llm is a VSCP Level II driver for [vscp-tcpip-daemon](https://github.com/grodansparadis/vscp-tcpip-daemon) and [vscp-mqtt-daemon](https://github.com/grodansparadis/vscp-mqtt-daemon). It sees the events that pass through the daemon, keeps the last value of each sensor, and puts a local model ([Ollama](https://ollama.com), llama.cpp's `llama-server`, or any OpenAI-style server) between people and the system:

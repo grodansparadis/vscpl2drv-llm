@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- Docs: link to the documentation at the top of the README
+
 ## 26.12.0
 
 The first version.
