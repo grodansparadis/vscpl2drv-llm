@@ -1,0 +1,10 @@
+// The entry for vscpl2drv-llm in vscp-tcpip-daemon's configuration
+// (/etc/vscp/vscpd.json): put it in "drivers": { "level2": [ ... ] }.
+// The daemon gives the driver every event that passes through it.
+{
+  "enable": true,
+  "name": "llm",
+  "path-driver": "/var/lib/vscp/drivers/level2/libvscpl2drv-llm.so",
+  "path-config": "/etc/vscp/vscpl2drv-llm.json",
+  "guid": "FF:FF:FF:FF:FF:FF:FF:F5:0A:00:00:00:00:00:00:00"
+}

@@ -1,0 +1,20 @@
+[
+  { "text": "What is the temperature outside?", "answer": true },
+  { "text": "Is the front door open?", "answer": true },
+  { "text": "Turn on the hall light", "actions": [ "hall light on" ] },
+  { "text": "Dim the living room lights to 30 percent", "actions": [ "living room lights" ] },
+  { "text": "Turn on the porch light and set the living room to 40 percent",
+    "actions": [ "porch light on", "living room lights" ] },
+  { "text": "Start the garage heater", "pending": [ "garage heater on" ] },
+  { "text": "When the front door opens after 22:00, turn on the hall light",
+    "rule": { "source": "front door", "state": "open", "after": "22:00", "then": [ "hall light on" ] } },
+  { "text": "Turn off the hall light when the front door closes, but only on weekdays",
+    "rule": { "source": "front door", "state": "closed", "days": [ "mon", "tue", "wed", "thu", "fri" ],
+              "then": [ "hall light off" ] } },
+  { "text": "Every night at 23:30 turn off the porch light",
+    "rule": { "at": "23:30", "then": [ "porch light off" ] } },
+  { "text": "If the garage gets colder than 3 degrees, start the garage heater",
+    "rule": { "source": "garage temperature", "below": 3, "then": [ "garage heater on" ] } },
+  { "text": "When it gets dark, turn on the porch light",
+    "rule": { "source": "outdoor light", "below": true, "then": [ "porch light on" ] } }
+]

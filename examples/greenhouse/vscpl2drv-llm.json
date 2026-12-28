@@ -1,0 +1,117 @@
+// A greenhouse: air and soil, a roof vent, a fan and a watering pump.
+// See README.md in this folder.
+{
+  "llm": {
+    "api": "ollama",
+    "url": "http://127.0.0.1:11434",
+    "model": "qwen2.5:3b",
+    "keep-alive": "30m"
+  },
+  "http": {
+    "listen": "http://0.0.0.0:8095",
+    "token-file": "/etc/vscp/secrets/llm-token"
+  },
+  "language": "English",
+  "site": [
+    "A 30 m² greenhouse with tomatoes and cucumbers.",
+    "The air should be 18 to 28 °C in the day and above 12 °C at night. The soil should not dry out below 30 %.",
+    "The roof vent opens in steps from 0 (closed) to 100 % (fully open). Watering is done by hand most days."
+  ],
+  "instructions": [
+    "When asked if the plants are fine, look at the air temperature, the air humidity and the soil moisture.",
+    "Never start the pump when the soil moisture is above 60 %."
+  ],
+  "nodes": {
+    "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:20": "greenhouse climate node",
+    "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:21": "greenhouse vent and pump node"
+  },
+  "sources": [
+    {
+      "name": "greenhouse temperature",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_TEMPERATURE",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:20",
+      "sensor-index": 0,
+      "decimals": 1,
+      "normal": { "min": 12, "max": 30 },
+      "expect-every": 600
+    },
+    {
+      "name": "greenhouse air humidity",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_HUMIDITY",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:20",
+      "sensor-index": 1,
+      "decimals": 0,
+      "normal": { "max": 90 }
+    },
+    {
+      "name": "soil moisture",
+      "description": "water in the soil of the tomato bed, in percent; below 30 the plants need water",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_HUMIDITY",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:20",
+      "sensor-index": 2,
+      "unit": "%",
+      "decimals": 0,
+      "normal": { "min": 30 },
+      "expect-every": 1800
+    },
+    {
+      "name": "fan",
+      "event": [ "VSCP_CLASS1_INFORMATION:VSCP_TYPE_INFORMATION_ON", "VSCP_CLASS1_INFORMATION:VSCP_TYPE_INFORMATION_OFF" ],
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:21",
+      "subzone": 2,
+      "states": { "VSCP_TYPE_INFORMATION_ON": "running", "VSCP_TYPE_INFORMATION_OFF": "stopped" }
+    }
+  ],
+  "actions": [
+    {
+      "name": "open the roof vent",
+      "description": "sets the roof vent opening, in percent (0 is closed)",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_CHANGE_LEVEL",
+      "data": [ 0, 4, 1 ],
+      "params": [ { "name": "opening", "description": "percent", "byte": 0, "min": 0, "max": 100, "scale": 2.55 } ]
+    },
+    {
+      "name": "close the roof vent",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_CHANGE_LEVEL",
+      "data": [ 0, 4, 1 ]
+    },
+    {
+      "name": "fan on",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNON",
+      "data": [ 0, 4, 2 ]
+    },
+    {
+      "name": "fan off",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNOFF",
+      "data": [ 0, 4, 2 ]
+    },
+    {
+      "name": "watering pump on",
+      "description": "waters the tomato bed; the node stops the pump by itself after 10 minutes",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNON",
+      "data": [ 0, 4, 3 ],
+      "confirm": true
+    }
+  ],
+  "commands": {
+    "max-actions": 3
+  },
+  "rules": {
+    "file": "/var/lib/vscp/vscpl2drv-llm/greenhouse-rules.json"
+  },
+  "reports": {
+    "enable": true,
+    "at": [ "07:30", "18:00" ],
+    "window": 43200,
+    "instructions": [
+      "Write for the gardener. Say first if the plants need anything: water, air or warmth.",
+      "Mention the night's lowest temperature in the morning report."
+    ],
+    "webhook": {
+      "url": "https://ntfy.example.com/greenhouse",
+      "format": "text",
+      "headers": [ "Title: Greenhouse" ]
+    },
+    "alarm-event": { "index": 0, "zone": 4, "subzone": 0 }
+  }
+}

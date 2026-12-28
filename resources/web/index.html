@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VSCP assistant</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='3' width='20' height='15' rx='4' fill='%230b72b9'/%3E%3Cpath d='M7 18l-2 4 6-4' fill='%230b72b9'/%3E%3Ccircle cx='8' cy='10.5' r='1.6' fill='white'/%3E%3Ccircle cx='12' cy='10.5' r='1.6' fill='white'/%3E%3Ccircle cx='16' cy='10.5' r='1.6' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #eef2f7; --panel: #fff; --line: #dfe3e8; --text: #1f2328; --muted: #66707c;
+    --accent: #1e6fd9; --accent-soft: #e6effc; --ok: #2e9e4f; --warn: #b7791f; --bad: #c62828;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+  header { background: #1d232b; color: #e9edf2; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  header b { color: #8fc1ff; }
+  header .grow { flex: 1; }
+  header small { color: #a9b3bf; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 360px; gap: 12px; padding: 12px; min-height: 0; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; min-height: 0; }
+  .card h2 { margin: 0; font-size: 13px; padding: 9px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .card h2 .grow { flex: 1; }
+  #chat { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 80%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; }
+  .me { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .bot { align-self: flex-start; background: #f3f5f8; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .bot .tag { display: inline-block; margin: 6px 6px 0 0; padding: 1px 8px; border-radius: 10px; font-size: 12px; }
+  .done { background: #e3f4e8; color: #1d6b35; } .err { background: #fbe4e4; color: #8e1c1c; }
+  .rule { background: #f3e8fb; color: #5b2a7a; } .wait { background: #fdf1dc; color: #7a5410; }
+  .bot button { margin: 6px 6px 0 0; }
+  .thinking { color: var(--muted); font-style: italic; }
+  form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+  input[type=text], input[type=password] { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font: inherit; }
+  button { border: 1px solid var(--line); background: #fff; border-radius: 7px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .side .card { flex: 1; }
+  .list { overflow-y: auto; padding: 6px 12px; }
+  .row { padding: 6px 0; border-bottom: 1px solid #f0f2f5; display: flex; gap: 8px; align-items: baseline; }
+  .row:last-child { border-bottom: 0; }
+  .row .name { flex: 1; }
+  .row .val { font-weight: 600; }
+  .row .age { color: var(--muted); font-size: 12px; }
+  .rulebox { padding: 8px 0; border-bottom: 1px solid #f0f2f5; }
+  .rulebox .desc { color: var(--muted); font-size: 12px; }
+  .pill { font-size: 11px; padding: 1px 7px; border-radius: 9px; }
+  .on { background: #e3f4e8; color: #1d6b35; } .off { background: #eceff3; color: #555; }
+  .tabs button { border: 0; background: none; color: var(--muted); padding: 2px 6px; }
+  .tabs button.sel { color: var(--accent); font-weight: 600; }
+  .small { font-size: 12px; padding: 3px 8px; }
+  .hint { color: var(--muted); font-size: 12px; padding: 8px 12px; }
+  #login { display: none; padding: 10px; gap: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <b>VSCP assistant</b><span class="grow"></span><small id="status">…</small>
+</header>
+<main>
+  <section class="card">
+    <h2>Ask, or tell the system what to do <span class="grow"></span><button class="small" id="clear" title="Forget the conversation">New conversation</button></h2>
+    <div id="chat">
+      <div class="msg bot">Ask about the place ("How warm is it in the garage?"), give a command ("Turn on the hall light"), or make a rule ("When the front door opens after 22:00, turn on the hall light").</div>
+    </div>
+    <div id="login"><input type="password" id="token" placeholder="The API token (http.token-file)"><button id="saveToken">Log in</button></div>
+    <form id="ask"><input type="text" id="text" placeholder="Type here…" autocomplete="off" autofocus><button class="primary" id="send">Send</button></form>
+  </section>
+  <div class="side">
+    <section class="card">
+      <h2 class="tabs"><button data-tab="state" class="sel">Now</button><button data-tab="rules">Rules</button><button data-tab="reports">Reports</button><span class="grow"></span><button class="small" id="refresh">↻</button></h2>
+      <div class="list" id="panel"></div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let session = "web-" + Math.random().toString(36).slice(2);
+let tab = "state";
+
+async function api(method, path, body) {
+  const headers = { "Content-Type": "application/json" };
+  const token = localStorage.getItem("vscp-llm-token");
+  if (token) headers.Authorization = "Bearer " + token;
+  const r = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { $("#login").style.display = "flex"; throw new Error("Log in with the API token"); }
+  const j = await r.json().catch(() => ({ error: "HTTP " + r.status }));
+  if (!r.ok && !j.reply && !j.rule) throw new Error(j.error || "HTTP " + r.status);
+  return j;
+}
+
+function add(cls, html) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.innerHTML = html;
+  $("#chat").appendChild(d);
+  $("#chat").scrollTop = 1e9;
+  return d;
+}
+
+function answerHtml(r) {
+  let h = esc(r.reply || "");
+  for (const d of r.done || []) h += '<br><span class="tag done">✓ ' + esc(d) + "</span>";
+  for (const e of r.errors || []) h += '<br><span class="tag err">' + esc(e) + "</span>";
+  for (const p of r.pending || []) {
+    h += '<br><span class="tag wait">Waits: ' + esc(p.text) + '</span><button class="small primary" data-confirm="' + esc(p.id) +
+         '">Do it</button><button class="small" data-cancel="' + esc(p.id) + '">Cancel</button>';
+  }
+  if (r.rule) {
+    h += '<br><span class="tag rule">Rule ' + esc(r.rule.id) + ": " + esc(r.rule.description) + "</span>";
+    if (!r.rule.enabled) h += '<button class="small primary" data-enable="' + esc(r.rule.id) + '">Enable the rule</button>';
+  }
+  return h;
+}
+
+$("#ask").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $("#text").value.trim();
+  if (!text) return;
+  $("#text").value = "";
+  add("me", esc(text));
+  const wait = add("bot thinking", "Thinking…");
+  $("#send").disabled = true;
+  try {
+    const r = await api("POST", "/api/ask", { text, session });
+    wait.className = "msg bot";
+    wait.innerHTML = answerHtml(r) + '<div class="age">' + (r.seconds || 0).toFixed(1) + " s</div>";
+  } catch (err) {
+    wait.className = "msg bot";
+    wait.innerHTML = '<span class="tag err">' + esc(err.message) + "</span>";
+  }
+  $("#send").disabled = false;
+  $("#text").focus();
+  refresh();
+};
+
+$("#chat").onclick = async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.confirm) {
+      const r = await api("POST", "/api/confirm/" + b.dataset.confirm);
+      add("bot", answerHtml({ reply: "Done.", done: r.done, errors: r.errors }));
+    } else if (b.dataset.cancel) {
+      await api("POST", "/api/cancel/" + b.dataset.cancel);
+      add("bot", "Cancelled.");
+    } else if (b.dataset.enable) {
+      await api("POST", "/api/rules/" + b.dataset.enable + "/enable");
+      add("bot", "The rule " + esc(b.dataset.enable) + " is enabled.");
+    }
+  } catch (err) {
+    add("bot", '<span class="tag err">' + esc(err.message) + "</span>");
+  }
+  refresh();
+};
+
+$("#clear").onclick = () => {
+  session = "web-" + Math.random().toString(36).slice(2);
+  add("bot", "A new conversation.");
+};
+
+$("#saveToken").onclick = () => {
+  localStorage.setItem("vscp-llm-token", $("#token").value.trim());
+  $("#login").style.display = "none";
+  refresh();
+};
+
+document.querySelectorAll(".tabs [data-tab]").forEach((b) => (b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll(".tabs [data-tab]").forEach((x) => x.classList.toggle("sel", x === b));
+  refresh();
+}));
+$("#refresh").onclick = () => refresh();
+
+function age(s) {
+  if (s < 90) return s + " s";
+  if (s < 5400) return Math.round(s / 60) + " min";
+  if (s < 172800) return (s / 3600).toFixed(1) + " h";
+  return (s / 86400).toFixed(1) + " d";
+}
+
+async function refresh() {
+  try {
+    const st = await api("GET", "/api/status");
+    $("#status").textContent = st.model + " · " + st.sources + " sources · " + st["rules-enabled"] + "/" + st.rules + " rules on";
+    const p = $("#panel");
+    if (tab === "state") {
+      const list = await api("GET", "/api/state");
+      list.sort((a, b) => (b.named - a.named) || a.name.localeCompare(b.name));
+      p.innerHTML = list.map((s) => '<div class="row"><span class="name">' + esc(s.name) + '</span><span class="val">' +
+        esc(s.count ? s.text : "–") + '</span><span class="age">' + (s.count ? age(s.age) : "") + "</span></div>").join("") ||
+        '<div class="hint">No sources yet.</div>';
+    } else if (tab === "rules") {
+      const list = await api("GET", "/api/rules");
+      p.innerHTML = list.map((r) => '<div class="rulebox"><div><span class="pill ' + (r.enabled ? "on" : "off") + '">' +
+        (r.enabled ? "on" : "off") + "</span> <b>" + esc(r.name) + "</b> <small>" + esc(r.id) + " · fired " + r.fired + '</small></div><div class="desc">' +
+        esc(r.description) + '</div><button class="small" data-rule="' + esc(r.id) + '" data-on="' + (r.enabled ? 0 : 1) + '">' +
+        (r.enabled ? "Disable" : "Enable") + '</button> <button class="small" data-del="' + esc(r.id) + '">Delete</button></div>').join("") ||
+        '<div class="hint">No rules. Ask for one in the chat: "Every night at 23:00 turn off the porch light".</div>';
+    } else {
+      const list = await api("GET", "/api/reports");
+      p.innerHTML = '<div class="row"><button class="small" id="runReport">Make a report now</button></div>' +
+        list.map((r) => '<div class="rulebox"><div><b>' + esc(new Date(r.time * 1000).toLocaleString()) + "</b> " +
+          (r.unusual ? '<span class="pill err">unusual</span>' : '<span class="pill on">ok</span>') + "</div><div>" + esc(r.summary) + "</div>" +
+          (r.notes || []).map((n) => '<div class="desc">• ' + esc(n) + "</div>").join("") +
+          (r.findings || []).map((n) => '<div class="desc">⚠ ' + esc(n) + "</div>").join("") + "</div>").join("");
+    }
+  } catch (err) {
+    $("#status").textContent = err.message;
+  }
+}
+
+$("#panel").onclick = async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.rule) await api("POST", "/api/rules/" + b.dataset.rule + (b.dataset.on === "1" ? "/enable" : "/disable"));
+    if (b.dataset.del && confirm("Delete the rule " + b.dataset.del + "?")) await api("DELETE", "/api/rules/" + b.dataset.del);
+    if (b.id === "runReport") { b.textContent = "Writing…"; await api("POST", "/api/reports/run"); }
+  } catch (err) {
+    alert(err.message);
+  }
+  refresh();
+};
+
+refresh();
+setInterval(() => { if (tab === "state") refresh(); }, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+// The home example with a model in llama.cpp's llama-server, the OpenAI-style
+// API. Start the server first (see README.md in this folder):
+//
+//   llama-server -m qwen2.5-3b-instruct-q4_k_m.gguf -c 8192 --host 127.0.0.1 --port 8080 --alias qwen2.5-3b
+//
+// Only the "llm" part differs from examples/home; the rest is a short house.
+{
+  "llm": {
+    "api": "openai",
+    "url": "http://127.0.0.1:8080",
+    "model": "qwen2.5-3b",
+    "json-mode": "schema",
+    "timeout": 300
+  },
+  "site": "A flat with a living room, a kitchen and a balcony.",
+  "sources": [
+    {
+      "name": "living room temperature",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_TEMPERATURE",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:01",
+      "decimals": 1,
+      "normal": { "min": 18, "max": 25 }
+    },
+    {
+      "name": "balcony temperature",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_TEMPERATURE",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:02",
+      "decimals": 1
+    },
+    {
+      "name": "balcony door",
+      "event": [ "VSCP_CLASS1_INFORMATION:VSCP_TYPE_INFORMATION_OPENED",
+                 "VSCP_CLASS1_INFORMATION:VSCP_TYPE_INFORMATION_CLOSED" ],
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:03",
+      "states": { "VSCP_TYPE_INFORMATION_OPENED": "open", "VSCP_TYPE_INFORMATION_CLOSED": "closed" }
+    }
+  ],
+  "actions": [
+    {
+      "name": "kitchen light on",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNON",
+      "data": [ 0, 1, 1 ]
+    },
+    {
+      "name": "kitchen light off",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNOFF",
+      "data": [ 0, 1, 1 ]
+    }
+  ],
+  "rules": { "file": "/var/lib/vscp/vscpl2drv-llm/rules.json" }
+}

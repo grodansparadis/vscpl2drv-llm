@@ -1,0 +1,22 @@
+# /etc/systemd/system/llama-server.service
+#
+# llama-server for vscpl2drv-llm. Put the model in /var/lib/llama/ and
+#   sudo useradd -r -s /usr/sbin/nologin llama
+#   sudo systemctl daemon-reload && sudo systemctl enable --now llama-server
+#
+# Start it before the VSCP daemon (the driver also waits for it: questions
+# work as soon as it is up).
+
+[Unit]
+Description=llama.cpp server for vscpl2drv-llm
+After=network.target
+Before=vscpd.service mqttvscpd.service
+
+[Service]
+User=llama
+ExecStart=/usr/local/bin/llama-server -m /var/lib/llama/qwen2.5-3b-instruct-q4_k_m.gguf -c 8192 --host 127.0.0.1 --port 8080 --alias qwen2.5-3b -t 4
+Restart=on-failure
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

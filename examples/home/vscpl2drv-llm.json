@@ -1,0 +1,125 @@
+// A house with a few sensors and lights, with a model in Ollama on the same
+// computer. See README.md in this folder.
+{
+  "llm": {
+    "api": "ollama",
+    "url": "http://127.0.0.1:11434",
+    "model": "qwen2.5:3b",
+    "keep-alive": "30m"
+  },
+  "http": {
+    "listen": "http://127.0.0.1:8095"
+  },
+  "language": "English",
+  "site": [
+    "A one-family house with a garage and a garden.",
+    "The heating keeps the living room at about 21 °C. The garage is not heated, but must stay above freezing.",
+    "Nobody is home on weekdays between 08:00 and 16:00."
+  ],
+  "nodes": {
+    "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:01": "living room sensor",
+    "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:02": "garage sensor",
+    "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:03": "weather station",
+    "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:10": "front door contact"
+  },
+  "sources": [
+    {
+      "name": "living room temperature",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_TEMPERATURE",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:01",
+      "sensor-index": 0,
+      "decimals": 1,
+      "normal": { "min": 17, "max": 26 },
+      "expect-every": 900
+    },
+    {
+      "name": "garage temperature",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_TEMPERATURE",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:02",
+      "decimals": 1,
+      "normal": { "min": 2, "max": 35 },
+      "expect-every": 900
+    },
+    {
+      "name": "outdoor temperature",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_TEMPERATURE",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:03",
+      "sensor-index": 0,
+      "decimals": 1
+    },
+    {
+      "name": "outdoor light",
+      "description": "daylight in lux; below 50 it is dark",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_ILLUMINANCE",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:03",
+      "decimals": 0
+    },
+    {
+      "name": "bathroom humidity",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_HUMIDITY",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:01",
+      "sensor-index": 1,
+      "decimals": 0,
+      "normal": { "max": 80 }
+    },
+    {
+      "name": "front door",
+      "events": [ "VSCP_CLASS1_INFORMATION:VSCP_TYPE_INFORMATION_OPENED",
+                  "VSCP_CLASS1_INFORMATION:VSCP_TYPE_INFORMATION_CLOSED" ],
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:10",
+      "states": { "VSCP_TYPE_INFORMATION_OPENED": "open", "VSCP_TYPE_INFORMATION_CLOSED": "closed" }
+    }
+  ],
+  "actions": [
+    {
+      "name": "hall light on",
+      "description": "turns on the light in the hall",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNON",
+      "data": [ 0, 1, 1 ]
+    },
+    {
+      "name": "hall light off",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNOFF",
+      "data": [ 0, 1, 1 ]
+    },
+    {
+      "name": "porch light on",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNON",
+      "data": [ 0, 1, 2 ]
+    },
+    {
+      "name": "porch light off",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNOFF",
+      "data": [ 0, 1, 2 ]
+    },
+    {
+      "name": "living room lights",
+      "description": "dims the living room lights to a level in percent (0 is off)",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_CHANGE_LEVEL",
+      "data": [ 0, 1, 3 ],
+      "params": [ { "name": "level", "byte": 0, "min": 0, "max": 100, "description": "percent" } ]
+    },
+    {
+      "name": "garage heater on",
+      "description": "a 2 kW electric heater in the garage",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNON",
+      "data": [ 0, 2, 1 ],
+      "confirm": true
+    },
+    {
+      "name": "garage heater off",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNOFF",
+      "data": [ 0, 2, 1 ]
+    }
+  ],
+  "rules": {
+    "file": "/var/lib/vscp/vscpl2drv-llm/rules.json",
+    "auto-enable": false
+  },
+  "reports": {
+    "enable": true,
+    "at": [ "07:00", "19:00" ],
+    "window": 43200,
+    "alarm-event": true
+  }
+}

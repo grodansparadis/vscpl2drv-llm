@@ -1,0 +1,132 @@
+// vscpl2drv-llm: every setting with its default (or an example where there is
+// no default). Copy it to /etc/vscp/vscpl2drv-llm.json and change the
+// sources and actions to your nodes. The documentation:
+// https://grodansparadis.github.io/vscpl2drv-llm/#/configure
+{
+  "debug": false,
+
+  // The model server
+  "llm": {
+    "api": "ollama",                    // "ollama" or "openai" (llama-server, LM Studio, vLLM ...)
+    "url": "http://127.0.0.1:11434",
+    "model": "qwen2.5:3b",
+    "api-key-file": "",                 // A file with an API key, for servers that want one
+    "timeout": 180,                     // Seconds for one answer
+    "temperature": 0.1,
+    "max-tokens": 800,
+    "context-size": 8192,               // Ollama num_ctx
+    "json-mode": "schema",              // "schema", "object" or "none"
+    "keep-alive": "",                   // Ollama: "30m" keeps the model loaded
+    "tls-verify": true
+  },
+
+  // The chat page and the API
+  "http": {
+    "enable": true,
+    "listen": "http://127.0.0.1:8095",
+    "token-file": "",                   // Set one before listening on the network
+    "web-page": true,
+    "cert-file": "",                    // For https:// in listen
+    "key-file": ""
+  },
+
+  "language": "English",
+  "site": [
+    "A few lines about the place for the model."
+  ],
+  "instructions": [],
+
+  "nodes": {
+    "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:01": "living room sensor"
+  },
+
+  "sources": [
+    {
+      "name": "living room temperature",
+      "description": "",
+      "event": "VSCP_CLASS1_MEASUREMENT:VSCP_TYPE_MEASUREMENT_TEMPERATURE",
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:01",
+      "sensor-index": 0,
+      "decimals": 1,
+      "normal": { "min": 17, "max": 26 },
+      "expect-every": 900
+    },
+    {
+      "name": "front door",
+      "event": [ "VSCP_CLASS1_INFORMATION:VSCP_TYPE_INFORMATION_OPENED",
+                 "VSCP_CLASS1_INFORMATION:VSCP_TYPE_INFORMATION_CLOSED" ],
+      "guid": "FF:FF:FF:FF:FF:FF:FF:FE:00:00:00:00:00:00:00:10",
+      "states": { "VSCP_TYPE_INFORMATION_OPENED": "open", "VSCP_TYPE_INFORMATION_CLOSED": "closed" }
+    }
+  ],
+
+  "actions": [
+    {
+      "name": "hall light on",
+      "description": "turns on the light in the hall",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_TURNON",
+      "data": [ 0, 1, 1 ],
+      "confirm": false,
+      "priority": 3
+    },
+    {
+      "name": "living room lights",
+      "description": "dims the living room lights, in percent",
+      "event": "VSCP_CLASS1_CONTROL:VSCP_TYPE_CONTROL_CHANGE_LEVEL",
+      "data": [ 0, 1, 3 ],
+      "params": [
+        { "name": "level", "description": "percent", "byte": 0, "min": 0, "max": 100, "scale": 1 }
+      ]
+    }
+  ],
+
+  "commands": {
+    "enable": true,
+    "confirm": false,                   // true: every action waits for a confirmation
+    "max-actions": 5,
+    "confirm-time": 300
+  },
+
+  "rules": {
+    "enable": true,
+    "file": "/var/lib/vscp/vscpl2drv-llm/rules.json",
+    "auto-enable": false,
+    "max-rules": 200,
+    "default-cooldown": 60
+  },
+
+  "reports": {
+    "enable": false,
+    "at": [ "07:00", "19:00" ],         // Or "interval": seconds
+    "window": 86400,
+    "use-llm": true,
+    "instructions": "",
+    "keep": 50,
+    "webhook": {
+      "url": "",
+      "format": "json",                 // "json" or "text"
+      "headers": [],
+      "token-file": ""
+    },
+    "alarm-event": { "enable": false, "index": 0, "zone": 0, "subzone": 0 }
+  },
+
+  "unnamed-sources": true,
+  "max-unnamed": 100,
+  "history-size": 20000,
+  "history-age": 172800,
+  "queue-size": 10000,
+  "stats-interval": 3600,
+
+  "logging": {
+    "console-enable": true,
+    "console-level": "info",
+    "console-pattern": "[vscpl2drv-llm %c] [%^%l%$] %v",
+    "file-enable": false,
+    "file-level": "info",
+    "file-pattern": "[vscpl2drv-llm %c] [%^%l%$] %v",
+    "file-path": "/var/log/vscp/vscpl2drv-llm.log",
+    "file-max-size": 5242880,
+    "file-max-files": 7
+  }
+}

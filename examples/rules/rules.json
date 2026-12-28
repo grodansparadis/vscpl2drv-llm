@@ -1,0 +1,50 @@
+[
+  {
+    "id": "r1",
+    "name": "hall light when the door opens at night",
+    "enabled": true,
+    "when": { "source": "front door", "state": "open" },
+    "after": "22:00",
+    "before": "06:00",
+    "cooldown": 300,
+    "then": [ { "name": "hall light on" } ]
+  },
+  {
+    "id": "r2",
+    "name": "frost guard in the garage",
+    "enabled": true,
+    "when": { "source": "garage temperature", "below": 3 },
+    "then": [ { "name": "garage heater on" } ]
+  },
+  {
+    "id": "r3",
+    "name": "garage heater off when warm",
+    "enabled": true,
+    "when": { "source": "garage temperature", "above": 8 },
+    "then": [ "garage heater off" ]
+  },
+  {
+    "id": "r4",
+    "name": "porch light at dusk",
+    "enabled": true,
+    "when": { "source": "outdoor light", "below": 50 },
+    "after": "15:00",
+    "then": [ "porch light on" ]
+  },
+  {
+    "id": "r5",
+    "name": "porch light off at night",
+    "enabled": true,
+    "at": "23:30",
+    "then": [ "porch light off" ]
+  },
+  {
+    "id": "r6",
+    "name": "evening lights on weekdays",
+    "enabled": false,
+    "at": "16:30",
+    "days": [ "weekdays" ],
+    "only-if": [ { "source": "outdoor light", "below": 200 } ],
+    "then": [ { "name": "living room lights", "params": { "level": 60 } } ]
+  }
+]
