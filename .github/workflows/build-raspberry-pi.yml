@@ -5,10 +5,11 @@ name: Raspberry Pi
 
 on:
   push:
-    tags: ['**']
     branches: ['**']
+    # Tags are built by release.yml
   pull_request:
   workflow_dispatch:
+  workflow_call: # From release.yml
 
 permissions:
   contents: read

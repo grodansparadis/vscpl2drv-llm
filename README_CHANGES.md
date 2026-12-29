@@ -1,10 +1,6 @@
 # Changes
 
-## Unreleased
-
-- Docs: link to the documentation at the top of the README
-
-## 26.12.0
+## v26.12.0 - 2026-12-29
 
 The first version.
 
@@ -14,3 +10,5 @@ The first version.
 - A chat page and an HTTP API, with a token and TLS.
 - `vscpl2drv-llm-try`: the driver with made-up events, without a daemon. `tools/eval.py`: measures how well a model works with a configuration.
 - Examples: a house, a greenhouse, llama-server with a systemd unit, the daemon entries, rules, ntfy, a terminal client.
+- Docs: link to the documentation at the top of the README
+- Packages: Debian packages for amd64, arm64 and armhf (also in the VSCP apt repository, https://apt.vscp.org), tar.gz for Linux and macOS and a ZIP for Windows. A version tag makes the release (`.github/workflows/release.yml`; run by hand it is a dry run).
