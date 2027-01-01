@@ -4,7 +4,7 @@
 # llama.cpp's llama-server or any OpenAI-compatible server): questions and
 # commands in plain text, rules made from text, and reports on the readings.
 #
-# Copyright (C) 2000-2026 Åke Hedman and contributors, the VSCP Project
+# Copyright (C) 2000-2027 Åke Hedman and contributors, the VSCP Project
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal

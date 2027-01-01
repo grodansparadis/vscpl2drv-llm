@@ -7,7 +7,7 @@
 //
 // This file is part of the VSCP (https://www.vscp.org)
 // The MIT License (MIT)
-// Copyright © 2000-2026 Ake Hedman, the VSCP Project <info@vscp.org>
+// Copyright © 2000-2027 Ake Hedman, the VSCP Project <info@vscp.org>
 //
 
 #ifndef VSCPL2DRV_LLM_ASSISTANT_H
